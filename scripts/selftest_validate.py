@@ -48,11 +48,8 @@ BREAKS = [
     ("日付の形式が不正", lambda d: pub(d).__setitem__("updatedAt", "2026/09/07")),
     ("githubUrl が id と食い違う",
      lambda d: pub(d).__setitem__("githubUrl", "https://github.com/twill3c/someone-else")),
-    ("featuredOrder が重複", lambda d: [a.__setitem__("featured", True) or
-                                        a.__setitem__("featuredOrder", 1)
-                                        for a in d["apps"][:2]]),
-    ("featured なのに featuredOrder が無い",
-     lambda d: pub(d).update({"featured": True, "featuredOrder": None})),
+    ("tagline が 41 字", lambda d: pub(d).__setitem__("tagline", "あ" * 41)),
+    ("tagline が空", lambda d: pub(d).__setitem__("tagline", "")),
     ("必須項目が無い", lambda d: pub(d).pop("summary")),
     ("published なのに appUrl が無い", lambda d: pub(d).__setitem__("appUrl", "")),
     ("planned なのに appUrl がある",

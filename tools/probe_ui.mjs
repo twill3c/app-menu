@@ -35,10 +35,9 @@ out.kpi = await page.$$eval('#kpi div', els =>
   Object.fromEntries(els.map(e => [e.querySelector('span').textContent.trim(),
                                    Number(e.querySelector('b').textContent)])));
 
-// ---- Featured
-out.featured = await page.$$eval('#featured .card h3', els =>
-  els.map(e => e.textContent.trim()));
-out.featuredCount = out.featured.length;
+// ---- 廃止した Featured Works が残っていないこと(SPEC §17 の改訂)
+out.featuredGone = await page.evaluate(() =>
+  !document.getElementById('featured-section') && !/Featured/.test(document.body.innerText));
 
 // ---- Track ボタン
 out.tracks = await page.$$eval('#tracks button', els => els.map(e => ({
@@ -142,10 +141,51 @@ out.cardSample = await page.$$eval('#results .card', els => els.slice(0, 400).ma
   title: c.querySelector('h3') ? c.querySelector('h3').textContent.trim() : '',
   hasLink: !!c.querySelector('a.btn.primary'),
   hasDesc: !!c.querySelector('.desc') && c.querySelector('.desc').textContent.length > 0,
+  tagline: c.querySelector('.tagline') ? c.querySelector('.tagline').textContent : '',
   raw: c.textContent,
 })));
+out.taglines = Object.fromEntries(out.cardSample.map(c => [c.title, c.tagline]));
+out.cardsWithoutDesc = out.cardSample.filter(c => !c.hasDesc).map(c => c.title);
 out.rawTagLeak = out.cardSample.filter(c => /<\/?(b|i|em|strong|br)>|&amp;|&lt;/.test(c.raw)).map(c => c.title);
 out.cardsWithoutLink = out.cardSample.filter(c => !c.hasLink).map(c => c.title);
+
+// ---- 詳細(SPEC §27):ふだんは隠れ、乗せると出て、離すと消える。押すと残り、Esc で閉じる
+const visible = () => page.evaluate(() => Array.from(document.querySelectorAll('#results .detail'))
+  .filter(d => getComputedStyle(d).visibility === 'visible' && getComputedStyle(d).display !== 'none')
+  .map(d => { const r = d.getBoundingClientRect();
+              return { id: d.id, inView: r.top >= -1 && r.bottom <= innerHeight + 1 }; }));
+out.detail = {};
+await page.mouse.move(2, 2);
+await page.waitForTimeout(250);
+out.detail.atRest = (await visible()).length;
+const cards = page.locator('#results .card');
+const total = await cards.count();
+out.detail.hovered = [];
+for (const height of [1000, 720]) {
+  await page.setViewportSize({ width: 1280, height });
+  for (const k of [0, 1, 2, Math.floor(total / 2), Math.floor(total / 2) + 1, total - 1]) {
+    const c = cards.nth(k);
+    // 画面の真ん中に置く —— 上にも下にも入りきらない、いちばん厳しい位置
+    await c.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await c.locator('.tagline').hover();
+    await page.waitForTimeout(350);
+    out.detail.hovered.push({ want: await c.locator('.detail').getAttribute('id'), height, got: await visible() });
+  }
+}
+await page.setViewportSize({ width: 1280, height: 1000 });
+await page.mouse.move(2, 2);
+await page.waitForTimeout(400);
+out.detail.afterLeave = (await visible()).length;
+const btn = cards.nth(1).locator('.more-btn');
+await btn.click();
+await page.mouse.move(2, 2);
+await page.waitForTimeout(400);
+out.detail.pinned = (await visible()).length;
+out.detail.pinnedExpanded = await btn.getAttribute('aria-expanded');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+out.detail.afterEsc = (await visible()).length;
+out.detail.afterEscExpanded = await btn.getAttribute('aria-expanded');
 
 // ---- アクセシビリティの最低線
 out.a11y = await page.evaluate(() => ({

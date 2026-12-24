@@ -1,4 +1,4 @@
-/* app-menu Portfolio Edition V2.0
+/* app-menu Portfolio Edition V2.1
    外部 UI フレームワークは使わない(SPEC §41)。色は V1 から引き継ぎ、
    ダークモードは prefers-color-scheme だけで切り替える。 */
 
@@ -132,8 +132,8 @@ details.more > summary .active { color: var(--accent); }
 
 /* ---------------------------------------------------------------- cards */
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
-.grid.featured { grid-template-columns: repeat(3, 1fr); }
 .card {
+  position: relative;
   background: var(--card); border: 1px solid var(--border); border-radius: 14px;
   padding: 16px 16px 13px; box-shadow: var(--shadow);
   display: flex; flex-direction: column; gap: 8px; transition: box-shadow .15s, border-color .15s;
@@ -152,7 +152,8 @@ details.more > summary .active { color: var(--accent); }
 .card h3 .ic { margin-right: 5px; }
 .card h3 a { color: var(--text); text-decoration: none; }
 .card h3 a:hover { color: var(--accent); text-decoration: underline; }
-.card .repo { font-size: 0.74rem; color: var(--faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: -6px; }
+.card .repo { font-size: 0.74rem; color: var(--faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.card .tagline { font-size: 0.88rem; line-height: 1.55; color: var(--muted); }
 .card .desc { font-size: 0.85rem; color: var(--muted); }
 .specs { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; font-size: 0.76rem; }
 .specs div { display: flex; gap: 6px; }
@@ -165,7 +166,6 @@ details.more > summary .active { color: var(--accent); }
   font-size: 0.68rem; padding: 1px 7px; border-radius: 6px; background: var(--bg);
   border: 1px solid var(--border); color: var(--muted); cursor: help;
 }
-.badge.more { border-style: dashed; }
 .actions { display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; }
 .btn {
   font: inherit; font-size: 0.8rem; text-decoration: none; text-align: center;
@@ -175,6 +175,28 @@ details.more > summary .active { color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { filter: brightness(1.07); }
 .btn:hover { border-color: var(--accent); }
+.more-btn { cursor: pointer; margin-left: auto; color: var(--muted); }
+.more-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* 詳細(SPEC §27)。マウスのある環境ではカードに重ねて浮かせ、無い環境では
+   「詳細」を押したときにカードの中へ開く。 */
+.detail { display: none; flex-direction: column; gap: 8px; }
+.card.open .detail { display: flex; padding-top: 10px; border-top: 1px dashed var(--border); }
+@media (hover: hover) and (pointer: fine) {
+  .detail, .card.open .detail {
+    display: flex; position: absolute; z-index: 20; left: -1px; right: -1px; top: calc(100% + 4px);
+    padding: 14px 16px; background: var(--card); border: 1px solid var(--accent); border-radius: 14px;
+    box-shadow: var(--shadow-hover); visibility: hidden; opacity: 0; transition: opacity .12s;
+    /* 乗せて出した詳細は、下のカードへ向かうマウスを遮らない */
+    pointer-events: none;
+  }
+  .card.up .detail { top: auto; bottom: calc(100% + 4px); }
+  .card.right .detail { left: calc(100% + 4px); right: auto; width: calc(100% + 2px); }
+  .card.left .detail { right: calc(100% + 4px); left: auto; width: calc(100% + 2px); }
+  .card:hover .detail { visibility: visible; opacity: 1; transition-delay: .15s; z-index: 21; }
+  /* 押して開いたものは残るので、中の文字を選んだりバッジの条件を読んだりできる */
+  .card.open .detail { visibility: visible; opacity: 1; pointer-events: auto; }
+}
 .meta { font-size: 0.7rem; color: var(--faint); display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
 .noresult { margin-top: 28px; color: var(--muted); }
@@ -185,12 +207,12 @@ footer b { color: var(--text); font-weight: 600; }
 
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 1000px) {
-  .grid, .grid.featured, .tracks { grid-template-columns: repeat(2, 1fr); }
+  .grid, .tracks { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 640px) {
   .container { padding: 0 14px 60px; }
   header { padding-top: 34px; }
-  .grid, .grid.featured, .tracks { grid-template-columns: 1fr; }
+  .grid, .tracks { grid-template-columns: 1fr; }
   .kpi div { flex: 1 1 40%; min-width: 0; }
   .row .lead { min-width: 100%; }
 }

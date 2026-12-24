@@ -1,4 +1,4 @@
-/* app-menu Portfolio Edition V2.0
+/* app-menu Portfolio Edition V2.1
  *
  * 画面に出るものはすべて data/*.json から描く(SPEC §31)。HTML にはカテゴリ名も
  * アプリ名も書かない —— アプリの追加は apps.json への 1 レコード追記で完結する。
@@ -92,7 +92,7 @@ async function load() {
 }
 
 // 検索対象のフィールドと重み(SPEC §21)
-const WEIGHT = { title: 10, aliases: 8, keywords: 8, summary: 6, tracks: 5,
+const WEIGHT = { title: 10, aliases: 8, keywords: 8, tagline: 6, summary: 6, tracks: 5,
                  domains: 5, methods: 5, experience: 4, languages: 4, series: 4,
                  architecture: 4, dataSources: 3, libraries: 3, description: 2 };
 // 同義語で当たった分は、その語そのもので当たった分より軽くする。
@@ -116,6 +116,7 @@ function buildIndex(a) {
     title: [a.title, a.shortTitle],
     aliases: a.aliases,
     keywords: a.keywords || [],
+    tagline: [a.tagline],
     summary: [a.summary],
     description: [a.description || ''],
     tracks: labelsOf('tracks', a.tracks),
@@ -205,11 +206,10 @@ function query(sel, skip, tokens) {
   return out;
 }
 
-// 同点の並び:Featured → 最終更新日 → タイトル(SPEC §21)
+// 同点の並び:最終更新日 → タイトル(SPEC §21)
 function rank(list) {
   return list.slice().sort((x, y) =>
     (y._score - x._score) ||
-    ((x.featuredOrder || 99) - (y.featuredOrder || 99)) ||
     String(y.updatedAt || '').localeCompare(String(x.updatedAt || '')) ||
     x.title.localeCompare(y.title, 'ja'));
 }
@@ -249,7 +249,9 @@ function badgeRank(id) {
 }
 let BADGE_COUNT = {};
 
-function renderCard(a, big) {
+// カードの表は「開くかどうかを決める」ための最小限(名前・一行の説明・導線)だけ。
+// 残りは .detail に入れ、マウスを乗せるか「詳細」を押したときに見せる(SPEC §27)。
+function renderCard(a) {
   const c = el('article', 'card' + (a.status !== 'published' ? ' is-planned' : ''));
 
   const tops = el('div', 'tops');
@@ -279,8 +281,12 @@ function renderCard(a, big) {
     h.append(document.createTextNode(a.title));
   }
   c.append(h);
-  if (a.shortTitle && a.shortTitle !== a.title) c.append(el('div', 'repo', a.shortTitle));
-  c.append(el('div', 'desc', a.summary));
+  c.append(el('div', 'tagline', a.tagline));
+
+  const detail = el('div', 'detail');
+  detail.id = 'detail-' + a.id;
+  if (a.shortTitle && a.shortTitle !== a.title) detail.append(el('div', 'repo', a.shortTitle));
+  detail.append(el('div', 'desc', a.summary));
 
   const specs = el('div', 'specs');
   const way = a.methods.map(m => (LABEL.methods[m] || {}).label || m)
@@ -302,29 +308,19 @@ function renderCard(a, big) {
       a.libraries.map(l => (ROLE_ICON[l.role] || '') + ' ' + l.name).join(' · '));
   }
   if (a.dataSources.length) specRow(specs, '出典', a.dataSources.map(s => s.name).join(' · '));
-  c.append(specs);
+  if (specs.childNodes.length) detail.append(specs);
 
   if (a.badges.length) {
     const bs = el('div', 'badges');
     const sorted = a.badges.slice().sort((x, y) => badgeRank(x) - badgeRank(y));
-    // 珍しい順に 4 つ(Featured は 6 つ)まで。全部出すと 8 個並んで
-    // 「検証済み・静的デプロイ・API キー不要」のような全件に付くものが場所を取る。
-    const shown = sorted.slice(0, big ? 6 : 4);
-    for (const id of shown) {
+    for (const id of sorted) {
       const e = LABEL.badges[id];
       if (!e) continue;
       const b = el('span', 'badge', (e.icon ? e.icon + ' ' : '') + e.label);
       b.title = e.condition || '';
       bs.append(b);
     }
-    if (sorted.length > shown.length) {
-      const rest = sorted.slice(shown.length)
-        .map(id => (LABEL.badges[id] || {}).label || id);
-      const more = el('span', 'badge more', '+' + rest.length);
-      more.title = rest.join(' / ');
-      bs.append(more);
-    }
-    c.append(bs);
+    detail.append(bs);
   }
 
   const act = el('div', 'actions');
@@ -338,15 +334,74 @@ function renderCard(a, big) {
     g.href = a.githubUrl; g.target = '_blank'; g.rel = 'noopener';
     act.append(g);
   }
-  if (act.childNodes.length) c.append(act);
+  const more = el('button', 'btn more-btn', '詳細');
+  more.type = 'button';
+  more.setAttribute('aria-expanded', 'false');
+  more.setAttribute('aria-controls', detail.id);
+  more.setAttribute('aria-label', a.title + ' の詳細');
+  act.append(more);
+  c.append(act);
 
   const meta = el('div', 'meta');
   if (a.firstDeployedAt) meta.append(el('span', null, '初回 ' + a.firstDeployedAt));
   if (a.updatedAt) meta.append(el('span', null, '更新 ' + a.updatedAt));
   if (a.license) meta.append(el('span', null, a.license));
   if (a.mobile) meta.append(el('span', null, '📱 スマホ対応'));
-  if (meta.childNodes.length) c.append(meta);
+  if (meta.childNodes.length) detail.append(meta);
+  c.append(detail);
   return c;
+}
+
+// ---------------------------------------------------------------- 詳細の開閉
+// 表示そのものは CSS(:hover / .open)が受け持つ。ここは「開いたままにする」と
+// 「画面に収まる置き場所を選ぶ」だけ。カードは描き直されるので親で受ける。
+function closeDetails(except) {
+  for (const c of document.querySelectorAll('#results .card.open')) {
+    if (c === except) continue;
+    c.classList.remove('open');
+    c.querySelector('.more-btn').setAttribute('aria-expanded', 'false');
+  }
+}
+
+// 置き場所は 下 → 上 → 横 の順に、画面へ収まるところを選ぶ。どこにも収まらない
+// (1 列しか無い細い窓など)ときは、上下の広いほうに出す。
+function placeDetail(card) {
+  const d = card.querySelector('.detail');
+  card.classList.remove('up', 'left', 'right');
+  d.style.top = '';
+  const r = card.getBoundingClientRect(), h = d.offsetHeight + 8, w = r.width + 8;
+  const below = innerHeight - r.bottom, above = r.top;
+  if (h <= below) return;
+  if (h <= above) { card.classList.add('up'); return; }
+  const side = r.right + w <= document.documentElement.clientWidth ? 'right'
+             : r.left - w >= 0 ? 'left' : null;
+  if (!side) { card.classList.toggle('up', above > below); return; }
+  card.classList.add(side);
+  d.style.top = Math.max(8, Math.min(r.top, innerHeight - h)) - r.top - 1 + 'px';
+}
+
+function wireDetails() {
+  const wrap = document.getElementById('results');
+  wrap.addEventListener('mouseover', ev => {
+    const card = ev.target.closest('.card');
+    if (card && !card.contains(ev.relatedTarget)) placeDetail(card);
+  });
+  wrap.addEventListener('click', ev => {
+    const b = ev.target.closest('.more-btn');
+    if (!b) return;
+    const card = b.closest('.card');
+    const open = !card.classList.contains('open');
+    closeDetails(card);
+    placeDetail(card);
+    card.classList.toggle('open', open);
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  // 開いたものは、外を押すか Esc で閉じる
+  document.addEventListener('click', ev => {
+    const inside = ev.target.closest && ev.target.closest('.card.open');
+    if (!inside) closeDetails(null);
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeDetails(null); });
 }
 
 // ---------------------------------------------------------------- 画面
@@ -512,18 +567,6 @@ function renderResults(list, tokens) {
   }
 }
 
-function renderFeatured() {
-  const wrap = document.getElementById('featured');
-  wrap.textContent = '';
-  const list = APPS.filter(a => a.featured)
-    .sort((x, y) => (x.featuredOrder || 99) - (y.featuredOrder || 99));
-  for (const a of list) wrap.append(renderCard(a, true));
-  // 本数も apps.json から数える。見出しの下に「6 本」とじか書きしていて、
-  // 3 本に絞ったときに文だけが古いまま残るところだった。
-  document.getElementById('featured-count').textContent = list.length;
-  document.getElementById('featured-section').classList.toggle('hidden', list.length === 0);
-}
-
 // ---------------------------------------------------------------- 反映
 function apply(push) {
   const tokens = tokenize(state.q);
@@ -647,7 +690,7 @@ function renderJsonLd() {
 async function main() {
   await load();
   readHash();
-  renderFeatured();
+  wireDetails();
   apply(false);
   renderJsonLd();
 
@@ -674,7 +717,7 @@ async function main() {
     apply(true);
   });
   // 戻る / 進む と、# を直接書き換えられた場合。読み直して描き直すだけ。
-  const reread = () => { readHash(); renderFeatured(); apply(false); };
+  const reread = () => { readHash(); apply(false); };
   addEventListener('popstate', reread);
   addEventListener('hashchange', reread);
 }
