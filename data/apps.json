@@ -10422,6 +10422,76 @@
    "firstDeployedAt": "2026-09-28",
    "updatedAt": "2026-09-28",
    "status": "published"
+  },
+  {
+   "id": "dss-navi",
+   "title": "DSSナビ",
+   "shortTitle": "dss-navi",
+   "aliases": [
+    "dss-navi"
+   ],
+   "icon": "🎓",
+   "series": "standalone",
+   "tracks": [
+    "practical-tools"
+   ],
+   "domains": [
+    "business-governance",
+    "game-education"
+   ],
+   "methods": [
+    "rule-based"
+   ],
+   "experience": [
+    "interactive",
+    "search"
+   ],
+   "languages": [
+    {
+     "name": "JavaScript",
+     "role": "ブラウザ実装(単一 HTML に内蔵)"
+    }
+   ],
+   "runtimes": [
+    "Browser"
+   ],
+   "architecture": [
+    "client-only",
+    "static-site",
+    "no-api",
+    "local-processing"
+   ],
+   "dataSources": [
+    {
+     "category": "laws-guidelines",
+     "name": "デジタルスキル標準 ver.2.0(IPA・経済産業省)"
+    }
+   ],
+   "libraries": [],
+   "tagline": "デジタルスキル標準を学び、DX Next検定の模試で確かめる。",
+   "summary": "デジタルスキル標準 ver.2.0 を 34 ユニットのレッスンで学び、637 問の設問・424 語の用語集・本番形式の模擬試験で DX Next検定に備える。個人のプログラミング練習用として試作した非公式の学習教材。",
+   "description": "",
+   "keywords": [
+    "DSS",
+    "DX",
+    "デジタルスキル標準",
+    "DXリテラシー",
+    "DX Next検定",
+    "模擬試験",
+    "用語集"
+   ],
+   "badges": [
+    "client-only",
+    "static-deploy",
+    "no-api-key"
+   ],
+   "appUrl": "https://dss-navi.vercel.app",
+   "githubUrl": "https://github.com/twill3c/dss-navi",
+   "license": "",
+   "mobile": true,
+   "firstDeployedAt": "2026-12-24",
+   "updatedAt": "2026-12-24",
+   "status": "published"
   }
  ]
 }
