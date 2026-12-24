@@ -6098,7 +6098,8 @@
     "client-only",
     "static-deploy",
     "no-api-key",
-    "reproducible"
+    "reproducible",
+    "offline"
    ],
    "appUrl": "https://senbero-sim.vercel.app",
    "githubUrl": "",
