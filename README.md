@@ -1,4 +1,4 @@
-# app-menu — Portfolio Edition V2.0
+# app-menu — Portfolio Edition V2.1
 
 **▶ 公開: https://app-menu-amber.vercel.app**(GitHub 連携 Vercel、main への push で自動デプロイ)
 
@@ -50,12 +50,12 @@ tools/probe_expect.py      検品の期待値を apps.json から独立に数え
   "architecture": ["static-site", "no-api", "client-only"],
   "dataSources": [{ "category": "jma", "name": "気象庁 平年値" }],
   "libraries": [{ "name": "MapLibre GL JS", "role": "ship" }],
-  "summary": "160 字以内。カードの仕事は「開くかどうかを決めさせること」だけ。",
+  "tagline": "40 字以内。カードの表に出る一行。何ができるかを普通の言葉で。",
+  "summary": "160 字以内。マウスを乗せるか「詳細」を押したときに出る説明。",
   "badges": ["verified", "open-data", "static-deploy"],
   "appUrl": "https://example-atlas.vercel.app",
   "githubUrl": "https://github.com/twill3c/example-atlas",
   "license": "MIT",
-  "featured": false, "featuredOrder": null,
   "firstDeployedAt": "2026-09-07", "updatedAt": "2026-09-07",
   "status": "published"
 }
@@ -119,10 +119,16 @@ V1 の `#g=` `#cat=` `#tag=` `#src=` も、移せる範囲で読み替える。
 - `verified` `cross-validated` `trained-model` などのバッジは、
   `data/taxonomy.json` に判定条件を書いてある。**自己申告の装飾にしない**(SPEC §30)
 
-## 説明文は 160 字以内
+## 説明は二段
 
-カードは横に並ぶ。1 枚だけ極端に長いと高さが崩れ、見比べるという一覧の役目が壊れる。
-詳しい話は各アプリの「歩き方」「設計図」に置く。`validate_apps.py` が落とす。
+- **`tagline`(40 字以内)** — カードの表に出る一行。カードの仕事は「開くかどうかを
+  決めさせること」なので、測った値や手法の名前は書かず、何ができるかだけを書く
+- **`summary`(160 字以内)** — マウスを乗せるか「詳細」を押したときに、手法・言語・
+  ライブラリ・出典・バッジ・日付と一緒に出る
+
+もっと詳しい話は各アプリの「歩き方」「設計図」に置く。長さは `validate_apps.py` が見る。
+乗せて出した詳細は下のカードへ向かうマウスを遮らない。「詳細」を押すと開いたままになり、
+Esc か、もう一度押すか、外を押すと閉じる。マウスの無い端末ではカードの中に開く。
 
 ## 検品
 
@@ -134,7 +140,7 @@ python tools/probe_expect.py probe.json
 ```
 
 `probe_ui.mjs` は画面から値を読むだけで、期待値を持たない。`probe_expect.py` が
-`apps.json` から**独立に数え直して**突き合わせる(二実装照合・159 項目)。
+`apps.json` から**独立に数え直して**突き合わせる(二実装照合・180 項目)。
 検査が緑でも画面が壊れていることはこのフリートで何度も起きているので、
 DOM を実際に触って測る。CI には載せていない(node 環境が無い)。
 

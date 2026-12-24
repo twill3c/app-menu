@@ -34,7 +34,6 @@ def main(as_json=False):
         "総数": len(APPS),
         "公開": len(pub),
         "企画中ほか": len(APPS) - len(pub),
-        "Featured": sum(1 for a in APPS if a["featured"]),
         "tracks": dict(counts(pub, "tracks")),
         "domains": dict(counts(pub, "domains")),
         "methods": dict(counts(pub, "methods")),

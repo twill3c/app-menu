@@ -22,13 +22,6 @@
     <div class="kpi" id="kpi" aria-label="ポートフォリオの規模"></div>
   </header>
 
-  <!-- Featured Works(SPEC §17)。順序は apps.json の featuredOrder が唯一の出どころ。 -->
-  <section id="featured-section">
-    <h2>Featured Works</h2>
-    <p class="note">技術的な幅が一目で分かる <span id="featured-count">—</span> 本。アクセス数順ではありません。</p>
-    <div class="grid featured" id="featured"></div>
-  </section>
-
   <!-- Explore the Portfolio(SPEC §18)。Track は「何ができるか」の入口。 -->
   <section>
     <h2>Explore the Portfolio</h2>
@@ -39,6 +32,7 @@
   <!-- 検索とファセット(SPEC §19–§24) -->
   <section>
     <h2>All Projects</h2>
+    <p class="note">カードにマウスを乗せるか「詳細」を押すと、詳しい説明が出ます。</p>
     <div class="searchwrap">
       <label class="hidden" for="q">アプリ・技術・データを検索</label>
       <input type="search" id="q" placeholder="アプリ・技術・データを検索  例: 青空文庫 地図 / PyTorch / 防災 深層学習"
@@ -68,7 +62,9 @@
   </section>
 
   <footer>
-    <p>カードの「アプリを見る」で新しいタブに開きます。すべて Vercel で静的配信。</p>
+    <p>カードの「アプリを見る」で新しいタブに開きます。すべて Vercel で配信。
+      カードに<b>マウスを乗せると詳しい説明</b>(手法・言語・ライブラリ・出典・バッジ・日付)が出ます。
+      「詳細」を押すと開いたままになり、もう一度押すか Esc で閉じます。</p>
     <p>絞り込みは 8 つの軸 —— <b>Track</b>(どんな能力か)・<b>分野</b>(何を対象にしたか)・
       <b>手法</b>・<b>表示と体験</b>・<b>言語</b>・<b>実装</b>・<b>出典</b>・<b>シリーズ</b>。
       <b>同じ軸の中は OR、違う軸どうしは AND</b> で掛け合わせられます

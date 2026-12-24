@@ -19,7 +19,7 @@ TAX = json.loads((ROOT / "data" / "taxonomy.json").read_text(encoding="utf-8"))
 SYNJ = json.loads((ROOT / "data" / "search-synonyms.json").read_text(encoding="utf-8"))
 
 LABEL = {k: {e["id"]: e for e in v} for k, v in TAX.items() if isinstance(v, list)}
-WEIGHT = {"title": 10, "aliases": 8, "keywords": 8, "summary": 6, "tracks": 5,
+WEIGHT = {"title": 10, "aliases": 8, "keywords": 8, "tagline": 6, "summary": 6, "tracks": 5,
           "domains": 5, "methods": 5, "experience": 4, "languages": 4, "series": 4,
           "architecture": 4, "dataSources": 3, "libraries": 3, "description": 2}
 DASH = dict.fromkeys(map(ord, "‐‑‒–—―ー−"), "-")
@@ -54,6 +54,7 @@ def index(a):
         "title": [a["title"], a["shortTitle"]],
         "aliases": a["aliases"],
         "keywords": a.get("keywords", []),
+        "tagline": [a["tagline"]],
         "summary": [a["summary"]],
         "description": [a.get("description", "")],
         "tracks": labels_of("tracks", a["tracks"]),
@@ -136,11 +137,8 @@ def main(probe_path, show=False):
     eq("KPI Open Data", sum(1 for a in pub if "open-data" in a["badges"]), kpi.get("Open Data"))
     eq("KPI 言語", len({l["name"] for a in pub for l in a["languages"]}), kpi.get("言語"))
 
-    # --- Featured(順序も)
-    feat = sorted([a for a in APPS if a["featured"]], key=lambda a: a["featuredOrder"])
-    eq("Featured 件数", len(feat), got["featuredCount"])
-    eq("Featured の順序", [a["title"] for a in feat],
-       [re.sub(r"^\W*\s*", "", t) for t in got["featured"]])
+    # --- Featured Works は廃止した
+    eq("Featured Works が残っていない", True, got["featuredGone"])
 
     # --- Track の件数
     for t, obs in zip(TAX["tracks"], got["tracks"]):
@@ -204,6 +202,23 @@ def main(probe_path, show=False):
     # --- カード
     eq("生の HTML タグが出ていない", [], got["rawTagLeak"])
     eq("公開カードには必ずアプリへの導線がある", [], got["cardsWithoutLink"])
+
+    eq("カードの表の一行が apps.json のとおり",
+       {a["title"]: a["tagline"] for a in pub},
+       {re.sub(r"^" + re.escape(next((x["icon"] for x in pub if t.endswith(x["title"]) and x["icon"]
+                                      and t.startswith(x["icon"])), "")), "", t): v
+        for t, v in got["taglines"].items()})
+    eq("詳細に説明が入っている", [], got["cardsWithoutDesc"])
+
+    # --- 詳細の開閉
+    d = got["detail"]
+    eq("何もしなければ詳細は出ない", 0, d["atRest"])
+    for h in d["hovered"]:
+        eq(f"乗せるとその 1 枚だけ画面内に出る({h['want']}・高さ {h['height']})",
+           [{"id": h["want"], "inView": True}], h["got"])
+    eq("離すと消える", 0, d["afterLeave"])
+    eq("押すと残る", (1, "true"), (d["pinned"], d["pinnedExpanded"]))
+    eq("Esc で閉じる", (0, "false"), (d["afterEsc"], d["afterEscExpanded"]))
 
     # --- アクセシビリティ
     for k, v in got["a11y"].items():

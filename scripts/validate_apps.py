@@ -19,13 +19,14 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SUMMARY_MAX = 160          # カードの高さが崩れる。V1 から据え置き
+SUMMARY_MAX = 160          # 詳細に出す説明。V1 から据え置き
+TAGLINE_MAX = 40           # カードの表に出す一行。3 列のときに 2 行で収まる長さ
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 URL = re.compile(r"^https://[^\s\"']+$")
 REQUIRED = ["id", "title", "shortTitle", "series", "tracks", "domains", "methods",
             "experience", "languages", "architecture", "dataSources", "libraries",
-            "summary", "badges", "appUrl", "githubUrl", "status"]
+            "tagline", "summary", "badges", "appUrl", "githubUrl", "status"]
 LIB_ROLES = {"ship", "build", "oracle"}
 
 
@@ -44,7 +45,6 @@ def check(verbose=False, apps_path="data/apps.json", tax_path="data/taxonomy.jso
         errors.append(f"{app_id}: {msg}")
 
     seen_ids = {}
-    featured_orders = {}
     used = {k: set() for k in vocab}
 
     for a in apps:
@@ -107,6 +107,10 @@ def check(verbose=False, apps_path="data/apps.json", tax_path="data/taxonomy.jso
             err(aid, f"summary が {len(a['summary'])} 字(上限 {SUMMARY_MAX})")
         if not a.get("summary"):
             err(aid, "summary が空")
+        if len(a.get("tagline", "")) > TAGLINE_MAX:
+            err(aid, f"tagline が {len(a['tagline'])} 字(上限 {TAGLINE_MAX})")
+        if not a.get("tagline"):
+            err(aid, "tagline が空")
 
         # --- URL と日付
         for key in ("appUrl", "githubUrl"):
@@ -138,21 +142,6 @@ def check(verbose=False, apps_path="data/apps.json", tax_path="data/taxonomy.jso
         else:
             if a.get("appUrl"):
                 err(aid, f"status={a['status']} なのに appUrl がある")
-            if a.get("featured"):
-                err(aid, "公開していないものを Featured にはできない")
-
-        # --- Featured
-        if a.get("featured") != (a.get("featuredOrder") is not None):
-            err(aid, "featured と featuredOrder が食い違う")
-        if a.get("featuredOrder") is not None:
-            o = a["featuredOrder"]
-            if o in featured_orders:
-                err(aid, f"featuredOrder {o} が {featured_orders[o]} と重複")
-            featured_orders[o] = aid
-
-    n_featured = len(featured_orders)
-    if n_featured and n_featured != 3:
-        warnings.append(f"Featured が {n_featured} 件(SPEC §17.2 は 3 件 —— 2026-09-15 に 6 件から絞った)")
 
     # --- 誰も使っていない語彙 = 死んだチップ。画面には出さないが、
     #     放っておくと語彙が腐るので必ず見えるところに出す。
@@ -165,7 +154,6 @@ def check(verbose=False, apps_path="data/apps.json", tax_path="data/taxonomy.jso
     if verbose:
         pub = [a for a in apps if a.get("status") == "published"]
         print(f"アプリ {len(apps)} 件(公開 {len(pub)} / それ以外 {len(apps) - len(pub)})")
-        print(f"Featured {n_featured} 件")
         for key in ("tracks", "domains", "series"):
             print(f"  {key}: 使用 {len(used[key])}/{len(vocab[key])}")
 
