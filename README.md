@@ -162,6 +162,7 @@ python tools/update_dates.py           # apps.json を実測値に更新
   アプリが 1 件も書かれていない。JSON-LD は出しているが、JS を実行しない
   クローラからは一覧が見えない。静的な HTML を生成する手は残してある
   (`scripts/generate_stats.py` と同じ場所に置ける)が、V2.0 では入れていない
-- **`offline` / `pwa` は名乗らない。** Service Worker を持つアプリが実測で 0 件だったため
+- **`offline` のバッジは、通信を切って確かめたものにだけ付ける。** 2026-12-24 時点で `senbero-sim` の 1 件
+  (再読み込みと注文の記録が通信なしで動く)。`pwa` はまだ名乗らない
 
 MIT License
